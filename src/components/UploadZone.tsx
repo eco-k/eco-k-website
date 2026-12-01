@@ -1,16 +1,24 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { useRouter } from "next/navigation";
 import { Upload, X, Check, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { UploadingFile } from "@/lib/types";
+import type { Collection, UploadingFile } from "@/lib/types";
 
 export default function UploadZone() {
   const [files, setFiles] = useState<UploadingFile[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [collections, setCollections] = useState<Collection[]>([]);
   const router = useRouter();
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.from("collections").select("*").order("name").then(({ data }) => {
+      if (data) setCollections(data);
+    });
+  }, []);
 
   const onDrop = useCallback((accepted: File[]) => {
     const newFiles: UploadingFile[] = accepted.map((file) => ({
@@ -69,10 +77,13 @@ export default function UploadZone() {
         continue;
       }
 
-      const tags = f.tags
+      const manualTags = f.tags
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean);
+      const tags = f.collection
+        ? [f.collection, ...manualTags.filter((t) => t !== f.collection)]
+        : manualTags;
 
       const { error: insertError } = await supabase.from("artworks").insert({
         title: f.title || "Untitled",
@@ -159,6 +170,17 @@ export default function UploadZone() {
                   className="w-full bg-transparent border-b border-surface-300/30 focus:border-accent outline-none py-1 text-xs text-surface-800/60 placeholder:text-surface-800/30 disabled:opacity-50"
                 />
                 <div className="flex flex-wrap gap-2">
+                  <select
+                    value={f.collection}
+                    onChange={(e) => updateFile(i, { collection: e.target.value })}
+                    disabled={f.done}
+                    className="w-36 bg-transparent border-b border-surface-300/30 focus:border-accent outline-none py-1 text-xs text-surface-800/60 disabled:opacity-50"
+                  >
+                    <option value="">Gallery</option>
+                    {collections.map((c) => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     placeholder="Tags (comma separated)"
