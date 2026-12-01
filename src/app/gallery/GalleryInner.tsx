@@ -73,7 +73,7 @@ export default function GalleryInner() {
         .select("*")
         .order("created_at", { ascending: false });
       if (collectionFilter) {
-        query = query.eq("collection", collectionFilter);
+        query = query.or(`collection.eq.${collectionFilter},tags.cs.{"${collectionFilter}"}`);
       }
       const { data } = await query;
       if (data) setArtworks(data);
