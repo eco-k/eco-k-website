@@ -98,6 +98,28 @@ create policy "Auth users can insert site settings"
 
 insert into site_settings (id) values (1) on conflict do nothing;
 
+-- Tags table (managed tags with colors)
+create table if not exists tags (
+  id uuid default gen_random_uuid() primary key,
+  name text not null unique,
+  color text default '#888888',
+  created_at timestamptz default now()
+);
+
+alter table tags enable row level security;
+
+create policy "Anyone can view tags"
+  on tags for select using (true);
+
+create policy "Auth users can insert tags"
+  on tags for insert with check (auth.role() = 'authenticated');
+
+create policy "Auth users can update tags"
+  on tags for update using (auth.role() = 'authenticated');
+
+create policy "Auth users can delete tags"
+  on tags for delete using (auth.role() = 'authenticated');
+
 -- ============================================
 -- Storage bucket for artwork images
 -- ============================================

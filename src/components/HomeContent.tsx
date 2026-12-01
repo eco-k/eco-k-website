@@ -117,6 +117,7 @@ export default function HomeContent({
     if (data) {
       setCollections([...collections, data]);
       setNewGalleryName("");
+      await supabase.from("tags").upsert({ name }, { onConflict: "name" });
     }
   }
 
