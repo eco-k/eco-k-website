@@ -71,6 +71,31 @@ create policy "Auth users can update collections"
 create policy "Auth users can delete collections"
   on collections for delete using (auth.role() = 'authenticated');
 
+-- Site settings (single row for homepage content)
+create table if not exists site_settings (
+  id int primary key default 1 check (id = 1),
+  banner_path text default '',
+  description text default 'Welcome to my portfolio.',
+  bottom_text text default '',
+  social_email text default '',
+  social_instagram text default '',
+  social_twitter text default '',
+  updated_at timestamptz default now()
+);
+
+alter table site_settings enable row level security;
+
+create policy "Anyone can view site settings"
+  on site_settings for select using (true);
+
+create policy "Auth users can update site settings"
+  on site_settings for update using (auth.role() = 'authenticated');
+
+create policy "Auth users can insert site settings"
+  on site_settings for insert with check (auth.role() = 'authenticated');
+
+insert into site_settings (id) values (1) on conflict do nothing;
+
 -- ============================================
 -- Storage bucket for artwork images
 -- ============================================
