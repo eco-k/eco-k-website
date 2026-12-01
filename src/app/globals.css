@@ -33,7 +33,7 @@
 }
 
 body {
-  background: rgb(var(--bg));
+  background: #0a0a0a;
   color: rgb(var(--fg));
 }
 

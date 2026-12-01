@@ -80,6 +80,8 @@ create table if not exists site_settings (
   social_email text default '',
   social_instagram text default '',
   social_twitter text default '',
+  background_color text default '#0a0a0a',
+  background_image text default '',
   updated_at timestamptz default now()
 );
 

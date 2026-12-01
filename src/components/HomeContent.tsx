@@ -14,6 +14,8 @@ interface SiteSettings {
   social_email: string;
   social_instagram: string;
   social_twitter: string;
+  background_color: string;
+  background_image: string;
 }
 
 interface Props {
@@ -48,6 +50,9 @@ export default function HomeContent({
     settings?.social_twitter || ""
   );
 
+  const [bgColor, setBgColor] = useState(settings?.background_color || "#0a0a0a");
+  const [bgImagePath, setBgImagePath] = useState(settings?.background_image || "");
+
   const [collections, setCollections] = useState(initialCollections);
   const [newGalleryName, setNewGalleryName] = useState("");
   const [viewingImage, setViewingImage] = useState<string | null>(null);
@@ -58,6 +63,9 @@ export default function HomeContent({
   const newestUrl = newest
     ? getFullImageUrl(supabaseUrl, newest.image_path)
     : "";
+  const bgImageUrl = bgImagePath
+    ? getFullImageUrl(supabaseUrl, bgImagePath)
+    : "";
 
   async function uploadBanner(file: File) {
     const supabase = createClient();
@@ -67,6 +75,16 @@ export default function HomeContent({
       .from("artworks")
       .upload(path, file, { cacheControl: "31536000" });
     if (!error) setBannerPath(path);
+  }
+
+  async function uploadBgImage(file: File) {
+    const supabase = createClient();
+    const ext = file.name.split(".").pop();
+    const path = `bg-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from("artworks")
+      .upload(path, file, { cacheControl: "31536000" });
+    if (!error) setBgImagePath(path);
   }
 
   async function save() {
@@ -80,6 +98,8 @@ export default function HomeContent({
       social_email: socialEmail,
       social_instagram: socialInstagram,
       social_twitter: socialTwitter,
+      background_color: bgColor,
+      background_image: bgImagePath,
     });
     setSaving(false);
     setEditing(false);
@@ -106,8 +126,57 @@ export default function HomeContent({
     setCollections(collections.filter((c) => c.id !== id));
   }
 
+  const pageStyle: React.CSSProperties = {
+    backgroundColor: bgColor || "#0a0a0a",
+    ...(bgImageUrl
+      ? {
+          backgroundImage: `url(${bgImageUrl})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundAttachment: "fixed",
+        }
+      : {}),
+  };
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" style={pageStyle}>
+      {/* ── Background controls (edit mode) ── */}
+      {editing && (
+        <div className="bg-black/70 backdrop-blur-sm px-4 py-3 flex flex-wrap items-center gap-3 text-xs text-white">
+          <span className="font-medium">background:</span>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            color
+            <input
+              type="color"
+              value={bgColor}
+              onChange={(e) => setBgColor(e.target.value)}
+              className="w-7 h-7 rounded border border-white/20 bg-transparent cursor-pointer"
+            />
+          </label>
+          <span className="text-white/40">|</span>
+          <label className="btn bg-white/10 text-white border-0 cursor-pointer">
+            upload bg image
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) uploadBgImage(f);
+              }}
+            />
+          </label>
+          {bgImagePath && (
+            <button
+              onClick={() => setBgImagePath("")}
+              className="btn bg-white/10 text-white border-0"
+            >
+              remove bg image
+            </button>
+          )}
+        </div>
+      )}
+
       {/* ── Banner ── */}
       <div className="relative w-full h-56 sm:h-72 md:h-80 bg-[rgb(var(--border))] overflow-hidden">
         {bannerUrl ? (
