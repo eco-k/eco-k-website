@@ -9,6 +9,7 @@ import { Mail, Heart, ExternalLink, Plus, X } from "lucide-react";
 
 interface SiteSettings {
   banner_path: string;
+  banner_overlay: string;
   description: string;
   bottom_text: string;
   social_email: string;
@@ -50,6 +51,8 @@ export default function HomeContent({
     settings?.social_twitter || ""
   );
 
+  const [bannerOverlayPath, setBannerOverlayPath] = useState(settings?.banner_overlay || "");
+
   const [bgColor, setBgColor] = useState(settings?.background_color || "#0a0a0a");
   const [bgImagePath, setBgImagePath] = useState(settings?.background_image || "");
 
@@ -63,6 +66,9 @@ export default function HomeContent({
   const newestUrl = newest
     ? getFullImageUrl(supabaseUrl, newest.image_path)
     : "";
+  const bannerOverlayUrl = bannerOverlayPath
+    ? getFullImageUrl(supabaseUrl, bannerOverlayPath)
+    : "";
   const bgImageUrl = bgImagePath
     ? getFullImageUrl(supabaseUrl, bgImagePath)
     : "";
@@ -75,6 +81,16 @@ export default function HomeContent({
       .from("artworks")
       .upload(path, file, { cacheControl: "31536000" });
     if (!error) setBannerPath(path);
+  }
+
+  async function uploadOverlay(file: File) {
+    const supabase = createClient();
+    const ext = file.name.split(".").pop();
+    const path = `overlay-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from("artworks")
+      .upload(path, file, { cacheControl: "31536000" });
+    if (!error) setBannerOverlayPath(path);
   }
 
   async function uploadBgImage(file: File) {
@@ -93,6 +109,7 @@ export default function HomeContent({
     await supabase.from("site_settings").upsert({
       id: 1,
       banner_path: bannerPath,
+      banner_overlay: bannerOverlayPath,
       description,
       bottom_text: bottomText,
       social_email: socialEmail,
@@ -190,6 +207,15 @@ export default function HomeContent({
           <div className="w-full h-full bg-[rgb(var(--border)/.3)]" />
         )}
 
+        {/* Overlay image (logo/graphic on top of banner) */}
+        {bannerOverlayUrl && (
+          <img
+            src={bannerOverlayUrl}
+            alt=""
+            className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+          />
+        )}
+
         {isAdmin && (
           <div className="absolute top-3 right-3 flex flex-col items-end gap-1.5">
             <Link href="/admin" className="btn bg-black/40 text-white border-0 backdrop-blur-sm">
@@ -214,18 +240,40 @@ export default function HomeContent({
         )}
 
         {editing && (
-          <label className="absolute bottom-3 left-3 btn bg-black/40 text-white border-0 backdrop-blur-sm cursor-pointer">
-            change banner
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) uploadBanner(f);
-              }}
-            />
-          </label>
+          <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
+            <label className="btn bg-black/40 text-white border-0 backdrop-blur-sm cursor-pointer">
+              change banner bg
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadBanner(f);
+                }}
+              />
+            </label>
+            <label className="btn bg-black/40 text-white border-0 backdrop-blur-sm cursor-pointer">
+              {bannerOverlayPath ? "change overlay" : "add overlay (.png)"}
+              <input
+                type="file"
+                accept="image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadOverlay(f);
+                }}
+              />
+            </label>
+            {bannerOverlayPath && (
+              <button
+                onClick={() => setBannerOverlayPath("")}
+                className="btn bg-black/40 text-white border-0 backdrop-blur-sm"
+              >
+                remove overlay
+              </button>
+            )}
+          </div>
         )}
       </div>
 
